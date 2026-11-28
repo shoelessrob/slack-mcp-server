@@ -381,10 +381,14 @@ func (ch *ConversationsHandler) DraftsCreateHandler(ctx context.Context, request
 		Size int    `json:"size"`
 	}
 	var uploads []uploaded
+	roots := parseUploadPathsEnv(os.Getenv("SLACK_MCP_FILE_UPLOAD_PATHS"))
 	for _, path := range paths {
-		if !filepath.IsAbs(path) {
-			return nil, fmt.Errorf("file path %q must be absolute", path)
+		// rob-build: same directory allowlist as file_upload, so a draft can't attach ~/.claude/.env
+		resolved, err := resolveUploadFilePath(path, roots)
+		if err != nil {
+			return nil, err
 		}
+		path = resolved
 		info, err := os.Stat(path)
 		if err != nil {
 			return nil, fmt.Errorf("file %q: %w", path, err)
