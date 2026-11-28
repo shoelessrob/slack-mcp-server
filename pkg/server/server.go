@@ -746,7 +746,8 @@ func NewMCPServer(provider *provider.ApiProvider, logger *zap.Logger, enabledToo
 		), conversationsHandler.ConversationsScheduledMessagesListHandler)
 	}
 
-	if shouldAddTool(ToolConversationsDeleteScheduledMsg, enabledTools, "") {
+	// rob-build: deleting is a write; same opt-in as scheduling
+	if shouldAddTool(ToolConversationsDeleteScheduledMsg, enabledTools, "SLACK_MCP_SCHEDULE_TOOL") {
 		s.AddTool(mcp.NewTool(ToolConversationsDeleteScheduledMsg,
 			mcp.WithDescription("Cancel a pending scheduled message before it is delivered. Get the scheduled_message_id from conversations_scheduled_messages_list."),
 			mcp.WithTitleAnnotation("Delete Scheduled Message"),
