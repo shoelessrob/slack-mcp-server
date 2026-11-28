@@ -275,6 +275,21 @@ Delete one unsent draft. Attached files are kept. Same session requirement as `d
 
 - **Parameters:**
   - `draft_id` (string, required): Draft ID from `drafts_list`.
+### 19. file_upload
+Upload a file to a public channel, private channel, or direct message (DM, or IM) conversation, optionally into a thread. Covers screenshots and images, logs, CSV/JSON data and code snippets.
+> **Note:** Uploading is disabled by default for safety. To enable, set the `SLACK_MCP_FILE_UPLOAD_TOOL` environment variable. Uploading from `file_path` additionally requires `SLACK_MCP_FILE_UPLOAD_PATHS` to list the directories the server may read. See the Environment Variables section below for details.
+Provide the content in exactly one of three ways: `file_path`, `content` or `content_base64`.
+  - `channel_id` (string, required): ID of the channel in format `Cxxxxxxxxxx` or its name starting with `#...` or `@...` aka `#general` or `@username_dm`.
+  - `thread_ts` (string, optional): Unique identifier of a thread's parent message in format `1234567890.123456`. Optional, if not provided the file is posted to the channel itself. Never use a reply's ts, always the parent's.
+  - `file_path` (string, optional): Absolute path to a local file to upload, e.g. `/home/user/Pictures/screenshot.png`. Only paths inside `SLACK_MCP_FILE_UPLOAD_PATHS` are allowed; when that variable is unset this argument is rejected. The file is streamed from disk, not buffered in memory.
+  - `content` (string, optional): UTF-8 text to upload as a file, e.g. a log excerpt or a code snippet. Requires `filename`.
+  - `content_base64` (string, optional): Base64-encoded binary content, the way to upload a screenshot or an image without writing it to disk first. Requires `filename`.
+  - `filename` (string, optional): File name shown in Slack. Required for `content` and `content_base64`, defaults to the base name of `file_path`. Slack derives the mime type from the extension, so an image must keep its `.png` or `.jpg` suffix, otherwise it renders as a plain attachment with no preview.
+  - `title` (string, optional): Title of the file in Slack. Defaults to `filename`.
+  - `initial_comment` (string, optional): Message posted together with the file, this is the caption users see. Supports Slack mrkdwn.
+  - `alt_txt` (string, optional): Accessibility description of an image for screen readers, up to 1000 characters. Recommended for screenshots.
+  - `snippet_type` (string, optional): Syntax highlighting for text snippets, e.g. `python`, `go`, `yaml`.
+Maximum upload size is 100MB. Works in stealth mode (`xoxc`/`xoxd`) as well as with OAuth and bot tokens.
 
 ## Resources
 
@@ -336,6 +351,8 @@ Fetches a CSV directory of all users in the workspace.
 | `SLACK_MCP_ATTACHMENT_TOOL`      | No        | `nil`                     | Enable the `attachment_get_data` tool by setting to `true`, `1`, or `yes`. Does not support channel-level restrictions. If empty, the tool is only registered when explicitly listed in `SLACK_MCP_ENABLED_TOOLS`. |
 | `SLACK_MCP_DRAFTS_TOOL`          | No        | `nil`                     | Enable `drafts_create`, `drafts_list` and `drafts_delete` with `true`, or a comma-separated channel ID allowlist for `drafts_create`. If empty, the tools are only registered when explicitly listed in `SLACK_MCP_ENABLED_TOOLS`. |
 | `SLACK_MCP_SESSION_CREDS_COMMAND` | No       | `nil`                     | For the drafts tools when the server runs with an OAuth token: a command that prints `{"xoxc": "...", "d": "..."}` for a signed-in browser session. Not needed with `SLACK_MCP_XOXC_TOKEN`/`SLACK_MCP_XOXD_TOKEN`. |
+| `SLACK_MCP_FILE_UPLOAD_TOOL`     | No        | `nil`                     | Enable the `file_upload` tool by setting it to `true` for all channels, a comma-separated list of channel IDs to whitelist specific channels, or use `!` before a channel ID to allow all except specified ones. If empty, the tool is only registered when explicitly listed in `SLACK_MCP_ENABLED_TOOLS`. |
+| `SLACK_MCP_FILE_UPLOAD_PATHS`    | No        | `nil`                     | Comma-separated list of directories the server may read when `file_upload` is called with `file_path`, e.g. `/home/user/Pictures,/tmp`. Paths are resolved through symlinks and must stay inside one of these roots. When unset, `file_path` is rejected entirely and only `content` / `content_base64` uploads work. Use `/` to allow any absolute path. |
 | `SLACK_MCP_MARK_TOOL`             | No        | `nil`                     | Enable the `conversations_mark` tool by setting to `true` or `1`. Disabled by default to prevent accidental marking of messages as read.                                                                                                                                                  |
 | `SLACK_MCP_USERS_CACHE`           | No        | `~/Library/Caches/slack-mcp-server/users_cache.json` (macOS)<br>`~/.cache/slack-mcp-server/users_cache.json` (Linux)<br>`%LocalAppData%/slack-mcp-server/users_cache.json` (Windows) | Path to the users cache file. Used to cache Slack user information to avoid repeated API calls on startup. |
 | `SLACK_MCP_CHANNELS_CACHE`        | No        | `~/Library/Caches/slack-mcp-server/channels_cache_v2.json` (macOS)<br>`~/.cache/slack-mcp-server/channels_cache_v2.json` (Linux)<br>`%LocalAppData%/slack-mcp-server/channels_cache_v2.json` (Windows) | Path to the channels cache file. Used to cache Slack channel information to avoid repeated API calls on startup. |
